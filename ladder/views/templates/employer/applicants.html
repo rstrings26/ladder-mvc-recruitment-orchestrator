@@ -21,7 +21,7 @@
 {% if apps %}
 <div class="table-wrap">
   <table>
-    <thead><tr><th>Student</th><th>Degree</th><th>Skill match</th><th>Status</th><th>Applied</th><th></th></tr></thead>
+    <thead><tr><th>Student</th><th>Degree</th><th>Skill match</th><th>Resume</th><th>Status</th><th>Applied</th><th></th></tr></thead>
     <tbody>
     {% for a in apps %}
       {% set have = (a.student_skills|skills)|map('lower')|list %}
@@ -30,6 +30,7 @@
         <td><a class="title" href="{{ url_for('employer.application', aid=a.id) }}">{{ a.student_name }}</a><br><span class="muted small">{{ a.university or 'University not set' }}</span></td>
         <td>{{ a.degree or '-' }}{% if a.semester %}<br><span class="muted small">Semester {{ a.semester }}</span>{% endif %}</td>
         <td class="num">{% if need %}{% set m = namespace(n=0) %}{% for s in need %}{% if s|lower in have %}{% set m.n = m.n + 1 %}{% endif %}{% endfor %}{{ m.n }} of {{ need|length }}{% else %}-{% endif %}</td>
+        <td>{% if a.resume_file %}<a href="{{ url_for('public.resume', student_id=a.student_id) }}" target="_blank" rel="noopener">View PDF</a>{% else %}<span class="muted">None</span>{% endif %}</td>
         <td>{{ chip(a.state) }}</td>
         <td class="muted">{{ a.created_at|ago }}</td>
         <td class="actions"><a class="btn btn--small" href="{{ url_for('employer.application', aid=a.id) }}">Review</a></td>

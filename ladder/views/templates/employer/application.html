@@ -12,6 +12,15 @@
 <div class="two-col">
   <div>
     <div class="panel">
+      <h2>Resume</h2>
+      {% if a.resume_file %}
+      <iframe class="resume-frame" src="{{ url_for('public.resume', student_id=a.student_id) }}" title="{{ a.student_name }} resume"></iframe>
+      <p style="margin:10px 0 0"><a href="{{ url_for('public.resume', student_id=a.student_id) }}" target="_blank" rel="noopener">Open PDF in new tab</a></p>
+      {% else %}
+      <p class="muted" style="margin:0">This student has not uploaded a resume yet.</p>
+      {% endif %}
+    </div>
+    <div class="panel">
       <h2>Cover letter</h2>
       <p style="white-space:pre-line;max-width:65ch;margin:0">{{ a.cover_letter }}</p>
     </div>
@@ -30,15 +39,6 @@
         {% for label, link in [('LinkedIn', a.linkedin), ('Portfolio', a.portfolio)] if link %}
         <div><dt>{{ label }}</dt><dd style="word-break:break-all"><a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ link }}</a></dd></div>
         {% endfor %}
-        <div><dt>Resume</dt><dd>{% if a.resume_file %}
-          <details class="resume-preview-wrap">
-            <summary>Preview PDF</summary>
-            <object class="resume-preview" data="{{ url_for('public.resume', student_id=a.student_id) }}" type="application/pdf" aria-label="{{ a.student_name }} resume PDF preview">
-              <p>Your browser cannot display this PDF inline. <a href="{{ url_for('public.resume', student_id=a.student_id) }}" target="_blank" rel="noopener">Open the resume</a>.</p>
-            </object>
-          </details>
-          <a href="{{ url_for('public.resume', student_id=a.student_id) }}" target="_blank" rel="noopener">Open PDF in new tab</a>
-        {% else %}Not uploaded{% endif %}</dd></div>
       </dl>
       <p style="margin-bottom:6px;font-weight:600">Skills <span class="muted" style="font-weight:500">(highlighted ones match the listing)</span></p>
       <p>{% for s in a.student_skills|skills %}<span class="tag {{ 'tag--match' if s|lower in req }}">{{ s }}</span>{% else %}<span class="muted">None listed</span>{% endfor %}</p>

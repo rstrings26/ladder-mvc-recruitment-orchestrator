@@ -238,6 +238,8 @@ class AuthTests(Base):
         r = self.post(c, "/register?role=student", {**STUDENT, "resume": (io.BytesIO(b"x"), "cv.txt")},
                       content_type="multipart/form-data")
         self.assertIn('data-start="5"', r.get_data(as_text=True))
+        r = self.post(c, "/register?role=student", STUDENT)
+        self.assertIn("It is required", r.get_data(as_text=True))
         self.assertIsNone(Database.instance().one("SELECT 1 FROM users WHERE email='new@s.test'"))
 
     def test_company_sign_up_celebrates_once(self):
@@ -296,6 +298,21 @@ class StudentFlowTests(Base):
         r = self.post(c, f"/student/applications/{aid}/withdrawn", follow_redirects=True)
         self.assertIn("Withdrawn", r.get_data(as_text=True))
 
+    def test_cannot_apply_without_resume_and_employer_sees_it(self):
+        student = self.client("zara@student.test")
+        zara = self.uid("zara@student.test")
+        name = Database.instance().one("SELECT resume_file FROM student_profiles WHERE user_id=?", (zara,))["resume_file"]
+        Database.instance().execute("UPDATE student_profiles SET resume_file=NULL WHERE user_id=?", (zara,))
+        r = self.post(student, "/student/apply/2", {"cover_letter": LETTER}, follow_redirects=True)
+        self.assertIn("Upload your resume", r.get_data(as_text=True))
+        Database.instance().execute("UPDATE student_profiles SET resume_file=? WHERE user_id=?", (name, zara))
+        self.post(student, "/student/apply/2", {"cover_letter": LETTER})
+        employer = self.client("hr@northwind.test")
+        self.assertIn("View PDF", employer.get("/employer/internships/2/applicants").get_data(as_text=True))
+        resume = employer.get(f"/resume/{zara}")
+        self.assertTrue(resume.data.startswith(b"%PDF"))
+        resume.close()
+
     def test_student_cannot_touch_others_application(self):
         c = self.client("ali@student.test")
         aid = Database.instance().one("SELECT id FROM applications WHERE student_id=?", (self.uid("zara@student.test"),))["id"]
@@ -334,7 +351,7 @@ class StudentFlowTests(Base):
         self.assertEqual(employer_resume.status_code, 200)
         employer_resume.close()
         employer_application = self.client("hr@northwind.test").get("/employer/applications/1").get_data(as_text=True)
-        self.assertIn("Preview PDF", employer_application)
+        self.assertIn("Open PDF in new tab", employer_application)
         self.assertEqual(self.client("talent@brightpay.test").get(f"/resume/{ali}").status_code, 404)
 
 

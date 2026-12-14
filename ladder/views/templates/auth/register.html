@@ -26,9 +26,9 @@
         {% for x in fields if x.step == number %}{{ field(x, f.get(x.name, '')) }}{% endfor %}
         {% if role == 'student' and loop.last %}
         <div class="field field--wide">
-          <label for="resume">Your resume <span class="optional">optional</span></label>
-          <input id="resume" type="file" name="resume" accept="application/pdf" data-pdf data-preview="resume-frame">
-          <p class="hint">PDF, up to 3 MB. You can also add it later from your profile.</p>
+          <label for="resume">Your resume</label>
+          <input id="resume" type="file" name="resume" accept="application/pdf" data-pdf data-preview="resume-frame" required>
+          <p class="hint">Required. PDF, up to 3 MB. Companies see it when you apply.</p>
           <iframe id="resume-frame" class="resume-frame" title="Resume preview" hidden></iframe>
         </div>
         {% endif %}

@@ -18,7 +18,7 @@
     <h2 id="resume-title">Resume preview</h2>
     <div class="field">
       <label for="resume">{{ 'Replace your resume' if me.resume_file else 'Add your resume' }} (PDF, up to 3 MB)</label>
-      <input id="resume" type="file" name="resume" accept="application/pdf" form="profile-form" data-pdf data-preview="resume-frame">
+      <input id="resume" type="file" name="resume" accept="application/pdf" form="profile-form" data-pdf data-preview="resume-frame"{% if not me.resume_file %} required{% endif %}>
       <p class="hint">Press "Save profile" to keep a new file.</p>
     </div>
     <iframe id="resume-frame" class="resume-frame" title="Resume preview" {% if me.resume_file %}src="{{ url_for('public.resume', student_id=me.id) }}"{% else %}hidden{% endif %}></iframe>

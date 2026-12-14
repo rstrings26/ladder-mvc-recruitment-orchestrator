@@ -80,6 +80,8 @@ def seed(facade):
     def stu(n):
         return UserModel.get(sids[n])
 
+    add_demo_resumes(facade)          # applying needs a resume
+
     letter = ("I am a student with hands-on project experience in this area and I would love to apply it on a real team. "
               "I learn quickly, communicate clearly and can commit to the full duration.")
 
@@ -99,6 +101,44 @@ def seed(facade):
         facade.change_application_status(actor, aid, target)
     top_up(facade)
     return True
+
+
+def _sample_pdf(lines):
+    """A tiny one-page PDF, so demo students have a resume to show."""
+    text = "BT /F1 13 Tf 60 780 Td 20 TL " + " ".join(
+        "(%s) Tj T*" % line.replace("\\", "").replace("(", "[").replace(")", "]") for line in lines) + " ET"
+    objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+               "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R"
+               " /Resources << /Font << /F1 5 0 R >> >> >>",
+               "<< /Length %d >>\nstream\n%s\nendstream" % (len(text), text),
+               "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    out, offsets = b"%PDF-1.4\n", []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f"{number} 0 obj\n{body}\nendobj\n".encode("latin-1", "replace")
+    table = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    out += "".join(f"{o:010d} 00000 n \n" for o in offsets).encode()
+    return out + f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{table}\n%%EOF\n".encode()
+
+
+def add_demo_resumes(facade):
+    """Give each demo student a sample resume if they have none. Safe to run again."""
+    from .models.user import UserModel
+    for email in ("ali@student.test", "zara@student.test", "maryam@student.test"):
+        user = UserModel.by_email(email)
+        if not user:
+            continue
+        user = UserModel.get(user["id"])
+        name = user.get("resume_file")
+        if name and os.path.exists(os.path.join(facade.upload_dir, name)):
+            continue
+        name = f"resume_{user['id']}_sample.pdf"
+        with open(os.path.join(facade.upload_dir, name), "wb") as fh:
+            fh.write(_sample_pdf([user["name"], "SAMPLE RESUME (demo data)", "",
+                                  f"{user.get('degree', '')}, semester {user.get('semester', '')}",
+                                  user.get("university", ""), "", "Skills: " + user.get("skills", "")]))
+        UserModel.set_resume(user["id"], name)
 
 
 def top_up(facade):

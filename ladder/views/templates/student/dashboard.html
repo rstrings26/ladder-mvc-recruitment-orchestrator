@@ -15,8 +15,8 @@
   <a class="btn btn--primary" href="{{ url_for('public.home') }}">Browse internships</a>
 </div>
 
-{% if not me.skills or not me.degree %}
-<div class="banner">Your profile is missing skills or a degree. <a href="{{ url_for('student.profile') }}">Complete it</a> so you can apply and see match scores.</div>
+{% if not me.skills or not me.degree or not me.resume_file %}
+<div class="banner">Your profile is missing a degree, skills or a resume. <a href="{{ url_for('student.profile') }}">Complete it</a> so you can apply and see match scores.</div>
 {% endif %}
 
 <section aria-labelledby="apps-title">

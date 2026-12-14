@@ -92,7 +92,7 @@ class PortalFacade:
                 raise PortalError(f"Fill in: {f['label']}.", step=f["step"])
         self._clean_fields(fields, form)
         if role == "student":
-            self._check_resume(resume)
+            self._check_resume(resume, required=True)
         uid = self.register(role, form.get("email"), form.get("password"), form.get("name"),
                             **({"company": company} if role == "employer" else {}))
         if role == "student":
@@ -147,7 +147,9 @@ class PortalFacade:
         return gpa
 
     @staticmethod
-    def _check_resume(resume):
+    def _check_resume(resume, required=False):
+        if required and (resume is None or not resume.filename):
+            raise PortalError("Upload your resume. It is required.", step=5)
         if resume is not None and resume.filename and not resume.filename.lower().endswith(".pdf"):
             raise PortalError("Upload your resume as a PDF.", step=5)
 
@@ -160,7 +162,7 @@ class PortalFacade:
         return user
 
     def save_student_profile(self, uid, form, resume=None):
-        self._check_resume(resume)
+        self._check_resume(resume, required=not (UserModel.get(uid) or {}).get("resume_file"))
         name = (form.get("name") or "").strip()
         if not name:
             raise PortalError("Enter your name.")
@@ -311,6 +313,8 @@ class PortalFacade:
             raise PortalError("Write a cover letter of at least 40 characters. Say why you fit this role.")
         if not student.get("skills") or not student.get("degree"):
             raise PortalError("Complete your profile (degree and skills) before applying.")
+        if not student.get("resume_file"):
+            raise PortalError("Upload your resume on your profile before applying.")
         aid = ApplicationModel.create(iid, student["id"], cover_letter[:2000])
         self.bus.publish("application_submitted", application_id=aid, internship_id=iid, student_id=student["id"],
                          student_name=student["name"], employer_id=item["employer_id"], title=item["title"])

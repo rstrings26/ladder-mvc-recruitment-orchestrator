@@ -63,6 +63,9 @@ def create_app(db_path=None, testing=False):
             raise RuntimeError("Set the LADDER_ADMIN_PASSWORD variable: the default admin password is public.")
         from .seed import seed
         seed(app.extensions["facade"])
+    if not testing:                       # also covers databases made before resumes were required
+        from .seed import add_demo_resumes
+        add_demo_resumes(app.extensions["facade"])
     return app
 
 

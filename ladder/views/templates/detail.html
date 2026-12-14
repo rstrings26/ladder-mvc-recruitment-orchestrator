@@ -58,8 +58,8 @@
             <p style="font-weight:700;margin-bottom:8px">You applied to this internship.</p>
             <a class="btn btn--block" href="{{ url_for('student.dashboard') }}">Track application</a>
           {% elif i.applyable %}
-            {% if not me.skills or not me.degree %}
-              <p class="hint" style="margin-bottom:12px">Add your degree and skills to your profile first, so employers can judge your application.</p>
+            {% if not me.skills or not me.degree or not me.resume_file %}
+              <p class="hint" style="margin-bottom:12px">Add your degree, skills and resume to your profile first, so employers can judge your application.</p>
               <a class="btn btn--primary btn--block" href="{{ url_for('student.profile') }}">Complete profile</a>
             {% else %}
               <form method="post" action="{{ url_for('student.apply', iid=i.id) }}">
