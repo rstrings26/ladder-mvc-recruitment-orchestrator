@@ -47,7 +47,8 @@ def create_app(db_path=None, testing=False):
 
     Database.configure(db_path or os.path.join(instance, "ladder.db"))      # Singleton
     bus = EventBus()                                                        # Observer subject
-    register_observers(bus, os.path.join(instance, "outbox.log"), enable_email=not testing)
+    mail = register_observers(bus, os.path.join(instance, "outbox.log"), enable_email=not testing)
+    app.config["EMAIL_ON"] = mail.enabled
     app.extensions["facade"] = PortalFacade(
         bus, os.path.join(os.path.dirname(db_path) if db_path else instance, "uploads"))  # Facade
 

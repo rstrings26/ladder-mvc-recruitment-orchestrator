@@ -11,6 +11,7 @@ from email.message import EmailMessage
 from ..models.application import AuditModel, NotificationModel
 from ..models.application_state import STATES
 from ..models.user import UserModel
+from .email_design import render
 from .events import Observer
 
 EVENTS = [
@@ -97,6 +98,9 @@ class EmailOutboxObserver(Observer):
         self.use_tls = os.environ.get("LADDER_SMTP_USE_TLS", "true").lower() in ("1", "true", "yes", "on")
         self.use_ssl = os.environ.get("LADDER_SMTP_USE_SSL", "false").lower() in ("1", "true", "yes", "on")
         self.timeout = 12
+        domain = os.environ.get("RAILWAY_PUBLIC_DOMAIN", "").strip()
+        self.site_url = (os.environ.get("LADDER_PUBLIC_URL", "").strip()
+                         or (f"https://{domain}" if domain else ""))
         self.enabled = bool(enabled and self.sender and (self.api_key or self.host))
 
     def update(self, event, p):
@@ -114,7 +118,7 @@ class EmailOutboxObserver(Observer):
                     # The sample accounts have made-up addresses; bounces would hurt the sender.
                     self._log("NOT SENT (demo address)", event, recipient, subject)
                     continue
-                self._send(recipient, subject, body)
+                self._send(recipient, subject, body, self._html(event, recipient, subject, body))
                 self._log("SENT", event, recipient, subject)
             except Exception as exc:
                 # A mail provider outage must not roll back the user's portal action.
@@ -168,17 +172,23 @@ class EmailOutboxObserver(Observer):
         user = UserModel.get(user_id) if user_id else None
         return user.get("email", "") if user else ""
 
-    def _send(self, recipient, subject, body):
+    def _html(self, event, recipient, subject, body):
+        user = UserModel.by_email(recipient) if recipient else None
+        return render(event, subject, body, (user or {}).get("name") or "", self.site_url)
+
+    def _send(self, recipient, subject, body, html=None):
         if not recipient:
             raise ValueError("No recipient email address was found")
         if self.api_key:
-            self._send_brevo(recipient, subject, body)
+            self._send_brevo(recipient, subject, body, html)
             return
         message = EmailMessage()
         message["From"] = self.sender
         message["To"] = recipient
         message["Subject"] = subject
         message.set_content(body)
+        if html:
+            message.add_alternative(html, subtype="html")
         context = ssl.create_default_context()
         if self.use_ssl:
             with smtplib.SMTP_SSL(self.host, self.port, timeout=self.timeout, context=context) as server:
@@ -195,9 +205,11 @@ class EmailOutboxObserver(Observer):
                     server.login(self.username, self.password)
                 server.send_message(message)
 
-    def _send_brevo(self, recipient, subject, body):
+    def _send_brevo(self, recipient, subject, body, html=None):
         payload = {"sender": {"name": "Ladder", "email": self.sender}, "to": [{"email": recipient}],
                    "subject": subject, "textContent": body}
+        if html:
+            payload["htmlContent"] = html
         request = urllib.request.Request(
             self.BREVO_URL, data=json.dumps(payload).encode("utf-8"), method="POST",
             headers={"api-key": self.api_key, "Content-Type": "application/json", "Accept": "application/json"})
@@ -229,4 +241,9 @@ def register_observers(bus, outbox_path, enable_email=True):
     if enable_email:
         for ev in EVENTS:
             bus.subscribe(ev, mail)
+        if mail.enabled:
+            print(f"E-mail is ON ({'Brevo' if mail.api_key else 'SMTP'})", flush=True)
+        else:
+            print("E-mail is OFF: set LADDER_BREVO_API_KEY and LADDER_MAIL_FROM", flush=True)
     os.makedirs(os.path.dirname(outbox_path), exist_ok=True)
+    return mail

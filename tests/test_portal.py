@@ -183,6 +183,26 @@ class EmailObserverTests(Base):
         with open(log_path, encoding="utf-8") as log:
             self.assertIn("NOT SENT (demo address)", log.read())
 
+    def test_email_has_a_designed_html_version_with_user_text_escaped(self):
+        settings = {"LADDER_SMTP_HOST": "smtp.example.test", "LADDER_SMTP_FROM": "sender@example.test",
+                    "LADDER_PUBLIC_URL": "https://ladder.example.test"}
+        with patch.dict(os.environ, settings):
+            observer = EmailOutboxObserver(os.path.join(self.tmp.name, "outbox.log"))
+        with patch("ladder.services.observers.smtplib.SMTP") as smtp:
+            server = smtp.return_value.__enter__.return_value
+            observer.update("application_status_changed", {
+                "actor_role": "employer", "student_id": self.uid("ali@student.test"), "new": "shortlisted",
+                "title": "Data Intern", "company": "Northwind", "note": "<script>alert(1)</script>"})
+        message = server.send_message.call_args.args[0]
+        plain = message.get_body(("plain",)).get_content()
+        html = message.get_body(("html",)).get_content()
+        self.assertIn("Data Intern", plain)
+        self.assertIn("Data Intern", html)
+        self.assertIn("Hi Ali,", html)
+        self.assertIn('href="https://ladder.example.test"', html)
+        self.assertNotIn("<script>", html)
+        self.assertIn("&lt;script&gt;", html)
+
     def test_unconfigured_smtp_records_not_sent(self):
         log_path = os.path.join(self.tmp.name, "outbox.log")
         observer = EmailOutboxObserver(log_path, enabled=False)

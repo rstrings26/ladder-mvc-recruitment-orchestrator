@@ -11,6 +11,8 @@
   <div class="fields">
     <div class="field"><label for="company">Company name</label><input id="company" type="text" name="company" value="{{ f.get('company', '') }}" required></div>
     <div class="field"><label for="name">Contact person</label><input id="name" type="text" name="name" value="{{ f.get('name', '') }}" required></div>
+    <div class="field field--wide"><label for="account-email">Your email</label><input id="account-email" type="email" value="{{ me.email }}" readonly>
+        <p class="muted small">{% if config.EMAIL_ON %}Email is on. Updates are sent to this address.{% else %}Email sending is not set up yet, so updates only appear under the bell icon.{% endif %}</p></div>
     {% for x in fields %}{{ field(x, f.get(x.name)) }}{% endfor %}
   </div>
   <button class="btn btn--primary" type="submit">Save company profile</button>
