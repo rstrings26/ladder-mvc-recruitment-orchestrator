@@ -1,0 +1,35 @@
+@startuml
+!include 00_style.iuml
+title State: application life-cycle classes
+skinparam classAttributeIconSize 0
+class ApplicationModel <<Context>> {
+  + {static} get(aid): dict
+  + {static} set_status(aid, old, new, role, note)
+}
+abstract class ApplicationState <<State>> {
+  + name, label, tone, terminal
+  # transitions: {target: roles}
+  + can_transition(target, role): bool
+  + transition(target, role): ApplicationState
+  + actions_for(role): list
+}
+class Submitted
+class UnderReview
+class Shortlisted
+class Interview
+class Offered
+class Accepted
+class Rejected
+class Withdrawn
+class IllegalTransition <<Exception>>
+ApplicationModel ..> ApplicationState : state_for(status)
+ApplicationState <|-- Submitted
+ApplicationState <|-- UnderReview
+ApplicationState <|-- Shortlisted
+ApplicationState <|-- Interview
+ApplicationState <|-- Offered
+ApplicationState <|-- Accepted
+ApplicationState <|-- Rejected
+ApplicationState <|-- Withdrawn
+ApplicationState ..> IllegalTransition : raises
+@enduml

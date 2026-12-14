@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}All internships{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 style="font-size:2.4rem">Internships</h1><p>Remove listings that break the rules. Employers are notified when you do.</p></div>
+  <form method="get" role="search" class="row"><label class="sr-only" for="q">Search internships</label><input id="q" type="search" name="q" value="{{ q }}" placeholder="Search title or company" style="width:260px"><button class="btn btn--small" type="submit">Search</button></form>
+</div>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Internship</th><th>Company</th><th>Status</th><th>Applicants</th><th>Deadline</th><th></th></tr></thead>
+  <tbody>
+  {% for i in rows %}
+    <tr>
+      <td><a class="title" href="{{ url_for('public.detail', iid=i.id) }}">{{ i.title }}</a></td>
+      <td>{{ i.company }}</td>
+      <td>{% if i.status == 'open' %}<span class="chip chip--good">Open</span>{% elif i.status == 'closed' %}<span class="chip chip--neutral">Closed</span>{% else %}<span class="chip chip--bad">Removed</span>{% endif %}</td>
+      <td class="num">{{ i.applicant_count }}</td>
+      <td>{{ i.deadline|fdate }}</td>
+      <td class="actions">
+        <form class="inline" method="post" action="{{ url_for('admin.internship_status', iid=i.id, status='open' if i.status == 'removed' else 'removed') }}"
+              {% if i.status != 'removed' %}data-confirm="Remove “{{ i.title }}” from the board?"{% endif %}>{{ csrf() }}
+          <button class="btn btn--small {{ '' if i.status == 'removed' else 'btn--danger' }}" type="submit">{{ 'Restore' if i.status == 'removed' else 'Remove' }}</button></form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody></table></div>
+{% else %}<div class="empty"><h3>No internships found</h3><p>Try a different search.</p></div>{% endif %}
+{% endblock %}

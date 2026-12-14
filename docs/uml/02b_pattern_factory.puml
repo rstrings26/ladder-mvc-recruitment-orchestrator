@@ -1,0 +1,31 @@
+@startuml
+!include 00_style.iuml
+title Factory Method: UserFactory
+skinparam classAttributeIconSize 0
+class UserFactory <<Creator>> {
+  - {static} _registry: dict
+  + {static} register(role, user_class)
+  + {static} create(role, **kwargs): User
+}
+abstract class User <<Product>> {
+  + role: str
+  + email, name, password
+  + save(): int
+  # _save_profile(db, uid)
+}
+class Student {
+  role = "student"
+}
+class Employer {
+  role = "employer"
+}
+class Admin {
+  role = "admin"
+}
+User <|-- Student
+User <|-- Employer
+User <|-- Admin
+UserFactory ..> User : returns
+class PortalFacade
+PortalFacade ..> UserFactory : create("student" | "employer")
+@enduml

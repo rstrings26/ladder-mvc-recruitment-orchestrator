@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 style="font-size:2.4rem">Alerts</h1><p>Updates about applications, approvals and listings.</p></div>
+  {% if unread %}<form method="post" action="{{ url_for('public.mark_read') }}">{{ csrf() }}<button class="btn btn--small" type="submit">Mark all as read</button></form>{% endif %}
+</div>
+{% if items %}
+<ul class="notes">
+  {% for n in items %}
+  <li><a class="{{ '' if n.is_read else 'unread' }}" href="{{ url_for('public.open_notification', nid=n.id) }}"><span>{{ n.message }}</span><time>{{ n.created_at|ago }}</time></a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><h3>Nothing new yet</h3><p>When an employer updates an application or an admin acts on your account, you will see it here.</p></div>
+{% endif %}
+{% endblock %}

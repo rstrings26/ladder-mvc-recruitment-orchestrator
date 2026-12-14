@@ -1,0 +1,53 @@
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro chip(state) %}<span class="chip chip--{{ state.tone }}">{{ state.label }}</span>{% endmacro %}
+
+{% macro icon(name) %}
+{%- if name == 'pin' -%}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+{%- elif name == 'clock' -%}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+{%- elif name == 'laptop' -%}<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 20h20"/></svg>
+{%- elif name == 'users' -%}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 6.5M18.5 14.7c1.7.8 2.7 2.5 3 5.3"/></svg>
+{%- endif -%}
+{% endmacro %}
+
+{# Application route: reached stops are filled, the current stop gets a highlighter ring. #}
+{% macro route(a) %}
+<ol class="route" aria-label="Application progress: {{ a.state.label }}">
+  {% for s in a.route %}
+  <li class="{{ 'reached' if s.reached else '' }} {{ 'current' if s.current else '' }}">{{ STATES[s.name].label }}</li>
+  {% endfor %}
+  {% if a.state.terminal and a.state.name != 'accepted' %}
+  <li class="end--{{ a.state.tone }} current">{{ a.state.label }}</li>
+  {% endif %}
+</ol>
+{% endmacro %}
+
+{# A listing rendered as a boarding-pass ticket. #}
+{% macro ticket(i, saved=none) %}
+{% set left = i.deadline|daysleft %}
+<article class="ticket">
+  <div class="ticket__main">
+    <p class="ticket__co">{{ i.company }}{% if i.industry %} &nbsp;|&nbsp; {{ i.industry }}{% endif %}</p>
+    <h3><a href="{{ url_for('public.detail', iid=i.id) }}">{{ i.title }}</a></h3>
+    <ul class="facts">
+      <li>{{ icon('pin') }}{{ i.location }}</li>
+      <li>{{ icon('laptop') }}{{ i.mode|capitalize }}</li>
+      <li>{{ icon('clock') }}{{ i.duration_weeks }} weeks</li>
+    </ul>
+    <div>{% for s in (i.skills|skills)[:4] %}<span class="tag">{{ s }}</span>{% endfor %}</div>
+  </div>
+  <div class="ticket__stub">
+    <div class="stub__pay"><strong>{{ i.stipend|pkr }}</strong>{% if i.stipend %}<span>per month</span>{% endif %}</div>
+    <div>
+      <div class="stub__due {{ 'is-soon' if left <= 7 else '' }}">{% if left == 0 %}Closes today{% elif left == 1 %}1 day left{% else %}{{ left }} days left{% endif %}</div>
+      {% if i.match is defined and i.match is not none %}<div class="stub__match">{{ i.match }}% skill match</div>{% endif %}
+    </div>
+    {% if me and me.role == 'student' and saved is not none %}
+    <form class="save" method="post" action="{{ url_for('student.save', iid=i.id) }}">
+      {{ csrf() }}<input type="hidden" name="back" value="{{ request.full_path.rstrip('?') }}">
+      <button type="submit">{{ 'Saved. Remove' if i.id in saved else 'Save for later' }}</button>
+    </form>
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}

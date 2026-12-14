@@ -1,0 +1,39 @@
+@startuml
+!include 00_style.iuml
+title Observer: EventBus and its observers
+skinparam classAttributeIconSize 0
+class EventBus <<Subject>> {
+  - _subscribers: dict[event -> list]
+  + subscribe(event, observer)
+  + unsubscribe(event, observer)
+  + publish(event, **payload)
+}
+interface Observer <<Observer>> {
+  + update(event, payload)
+}
+class NotificationObserver {
+  + update(event, payload)
+  - _on_application_submitted(p)
+  - _on_application_status_changed(p)
+  - _on_employer_approval_changed(p)
+  - _on_interview_scheduled(p)
+}
+class AuditLogObserver {
+  + update(event, payload)
+}
+class EmailOutboxObserver {
+  SMTP e-mail with status log
+  - path: str
+  + update(event, payload)
+}
+class PortalFacade {
+  + apply(...)
+  + change_application_status(...)
+}
+PortalFacade --> EventBus : publish("application_submitted", ...)
+EventBus o--> "0..*" Observer : notifies
+Observer <|.. NotificationObserver
+Observer <|.. AuditLogObserver
+Observer <|.. EmailOutboxObserver
+note right of AuditLogObserver : subscribed to "*" (every event)
+@enduml

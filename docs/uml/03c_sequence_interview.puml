@@ -1,0 +1,32 @@
+@startuml
+!include 00_style.iuml
+title Sequence Diagram 3: An employer schedules an interview
+autonumber
+actor Employer
+participant "EmployerController" as EC
+participant "InterviewModel" as IM
+participant "EventBus" as B
+participant "NotificationObserver" as NO
+participant "EmailOutboxObserver" as MO
+participant "AuditLogObserver" as AO
+actor Student
+
+Employer -> EC : POST /employer/applications/{aid}/schedule-interview
+EC -> EC : check owner, stage and times
+alt input valid
+  EC -> IM : for_application(aid)
+  IM --> EC : previous interview or none
+  EC -> IM : schedule(aid, starts, ends, zone, location, notes)
+  IM --> EC : saved interview
+  EC -> B : publish("interview_scheduled")
+  B -> NO : update()
+  NO --> Student : in-app notification
+  B -> MO : update()
+  MO --> Student : e-mail through SMTP
+  MO -> MO : log SENT / NOT SENT / FAILED
+  B -> AO : update() write audit entry
+  EC --> Employer : "Interview scheduled" (or "updated")
+else invalid
+  EC --> Employer : error message, nothing saved
+end
+@enduml

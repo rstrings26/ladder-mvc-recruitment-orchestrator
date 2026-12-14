@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Admin overview{% endblock %}
+{% block content %}
+{% set labels = {'submitted':'Submitted','under_review':'Under review','shortlisted':'Shortlisted','interview':'Interview','offered':'Offer made','accepted':'Accepted','rejected':'Not selected','withdrawn':'Withdrawn'} %}
+{% set tone = {'accepted':'good','shortlisted':'good','interview':'good','rejected':'bad','withdrawn':'neutral'} %}
+{% set top = by_status.values()|max if by_status else 1 %}
+<div class="page-head">
+  <div>
+    <h1 style="font-size:2.6rem">Placement overview</h1>
+    <div class="strip">
+      <div><b>{{ students }}</b>students</div>
+      <div><b>{{ employers }}</b>employers</div>
+      <div><b>{{ open }}</b>open internships</div>
+      <div><b>{{ applications }}</b>applications</div>
+      <div><b>{{ placed }}</b>placed</div>
+    </div>
+  </div>
+</div>
+
+<div class="two-col">
+  <section class="panel" aria-labelledby="pipe">
+    <h2 id="pipe">Applications by stage</h2>
+    {% if by_status %}
+    <div class="bars">
+      {% for key, label in labels.items() %}{% set n = by_status.get(key, 0) %}
+      <div><span>{{ label }}</span><i class="{{ tone.get(key, '') }}" style="width:{{ (n / top * 100)|round|int if n else 0 }}%"></i><b>{{ n }}</b></div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="muted">No applications yet.</p>{% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="pend">
+    <h2 id="pend">Employers waiting for approval</h2>
+    {% for e in pending %}
+    <div class="row row--between" style="padding:12px 0;border-top:1px solid var(--line)">
+      <div><strong>{{ e.company }}</strong><br><span class="muted small">{{ e.name }}, {{ e.email }}</span></div>
+      <div class="row">
+        <form class="inline" method="post" action="{{ url_for('admin.decide', uid=e.id, decision='approve') }}">{{ csrf() }}<input type="hidden" name="back" value="/admin"><button class="btn btn--small btn--primary" type="submit">Approve</button></form>
+      </div>
+    </div>
+    {% else %}
+    <p class="muted" style="margin:0">All employers are approved. New requests will show up here.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

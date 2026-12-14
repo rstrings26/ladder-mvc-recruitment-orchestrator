@@ -1,0 +1,28 @@
+@startuml
+!include 00_style.iuml
+title Singleton: Database
+skinparam classAttributeIconSize 0
+class Database <<Singleton>> {
+  - {static} _instance: Database
+  - _conn: sqlite3.Connection
+  - _lock: RLock
+  + {static} configure(path): Database
+  + {static} instance(): Database
+  + execute(sql, params): int
+  + one(sql, params): Row
+  + all(sql, params): list
+}
+class UserModel
+class InternshipModel
+class ApplicationModel
+class NotificationModel
+class AuditModel
+class InterviewModel
+UserModel ..> Database : instance()
+InternshipModel ..> Database : instance()
+ApplicationModel ..> Database : instance()
+NotificationModel ..> Database : instance()
+AuditModel ..> Database : instance()
+InterviewModel ..> Database : instance()
+Database "1" <-- Database : _instance
+@enduml

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 style="font-size:2.4rem">Users</h1><p>Deactivated accounts can no longer sign in. Their data is kept.</p></div>
+  <form method="get" role="search" class="row"><input type="hidden" name="role" value="{{ role }}"><label class="sr-only" for="q">Search users</label><input id="q" type="search" name="q" value="{{ q }}" placeholder="Search name or email" style="width:260px"><button class="btn btn--small" type="submit">Search</button></form>
+</div>
+<nav class="tabs" aria-label="Filter by role">
+  <a href="{{ url_for('admin.users', q=q) }}" {% if not role %}aria-current="true"{% endif %}>Everyone</a>
+  <a href="{{ url_for('admin.users', role='student', q=q) }}" {% if role == 'student' %}aria-current="true"{% endif %}>Students</a>
+  <a href="{{ url_for('admin.users', role='employer', q=q) }}" {% if role == 'employer' %}aria-current="true"{% endif %}>Employers</a>
+  <a href="{{ url_for('admin.users', role='admin', q=q) }}" {% if role == 'admin' %}aria-current="true"{% endif %}>Admins</a>
+</nav>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Account</th><th></th></tr></thead>
+  <tbody>
+  {% for u in rows %}
+    <tr>
+      <td class="title">{{ u.name }}</td><td>{{ u.email }}</td><td>{{ u.role|capitalize }}</td><td class="muted">{{ u.created_at|fdate }}</td>
+      <td>{% if u.is_active %}<span class="chip chip--good">Active</span>{% else %}<span class="chip chip--neutral">Deactivated</span>{% endif %}</td>
+      <td class="actions">{% if u.id != me.id %}
+        <form class="inline" method="post" action="{{ url_for('admin.user_state', uid=u.id, state='deactivate' if u.is_active else 'activate') }}"
+              {% if u.is_active %}data-confirm="Deactivate {{ u.name }}?"{% endif %}>{{ csrf() }}<input type="hidden" name="back" value="{{ request.full_path.rstrip('?') }}">
+          <button class="btn btn--small {{ 'btn--danger' if u.is_active }}" type="submit">{{ 'Deactivate' if u.is_active else 'Activate' }}</button></form>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody></table></div>
+{% else %}<div class="empty"><h3>No users found</h3><p>Try another role or search term.</p></div>{% endif %}
+{% endblock %}

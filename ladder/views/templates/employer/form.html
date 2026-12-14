@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}{{ 'Edit internship' if editing else 'Post an internship' }}{% endblock %}
+{% block content %}
+{% set dflt = {'duration_weeks': 8, 'openings': 1, 'mode': 'onsite'} %}
+{% macro val(k) %}{{ item.get(k) if item.get(k) is not none else dflt.get(k, '') }}{% endmacro %}
+<div class="page-head"><div><h1 style="font-size:2.4rem">{{ 'Edit internship' if editing else 'Post an internship' }}</h1><p>Be specific about what the intern will do. Listings with clear tasks and skills get better applicants.</p></div></div>
+{% if not editing and not me.approved %}
+<div class="banner">Your company is not approved yet, so publishing is disabled. An admin will review it soon.</div>
+{% endif %}
+<form class="panel" method="post" style="max-width:820px">
+  {{ csrf() }}
+  <div class="field"><label for="title">Role title</label><input id="title" type="text" name="title" value="{{ val('title') }}" required minlength="5" placeholder="e.g. Backend Developer Intern"></div>
+  <div class="grid2">
+    <div class="field"><label for="category">Category</label>
+      <select id="category" name="category">{% for c in categories %}<option {{ 'selected' if val('category')|trim == c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="mode">Work mode</label>
+      <select id="mode" name="mode">{% for m in modes %}<option value="{{ m }}" {{ 'selected' if val('mode')|trim == m }}>{{ m|capitalize }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="field"><label for="description">What the intern will do</label><textarea id="description" name="description" required minlength="30" data-min="30">{{ val('description') }}</textarea></div>
+  <div class="field"><label for="skills">Required skills</label><input id="skills" type="text" name="skills" value="{{ val('skills') }}" placeholder="Python, SQL, Git"><p class="hint">Separate with commas. Students see how many they match.</p></div>
+  <div class="grid2">
+    <div class="field"><label for="location">Location</label><input id="location" type="text" name="location" value="{{ val('location') }}" required placeholder="City"></div>
+    <div class="field"><label for="deadline">Apply by</label><input id="deadline" type="date" name="deadline" value="{{ val('deadline') }}" required></div>
+  </div>
+  <div class="grid3">
+    <div class="field"><label for="stipend">Stipend (PKR per month)</label><input id="stipend" type="number" min="0" step="1000" name="stipend" value="{{ val('stipend') }}" placeholder="0 for unpaid"></div>
+    <div class="field"><label for="duration_weeks">Duration (weeks)</label><input id="duration_weeks" type="number" min="1" max="52" name="duration_weeks" value="{{ val('duration_weeks') }}" required></div>
+    <div class="field"><label for="openings">Openings</label><input id="openings" type="number" min="1" max="100" name="openings" value="{{ val('openings') }}" required></div>
+  </div>
+  <div class="row">
+    <button class="btn btn--primary" type="submit" {% if not editing and not me.approved %}disabled{% endif %}>{{ 'Save changes' if editing else 'Publish internship' }}</button>
+    <a class="btn" href="{{ url_for('employer.dashboard') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,101 @@
+@startuml
+!include 00_style.iuml
+title Class Diagram: Ladder overview (MVC + Facade, Observer, Factory, Singleton, State)
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 50
+
+class "Controllers\n(5 Flask blueprints:\nauth, public, student,\nemployer, admin)" as Controllers <<Controller>>
+
+class PortalFacade <<Facade>> {
+  + register(role, email, password, name)
+  + authenticate(email, password)
+  + post_internship(employer, form)
+  + search(args, student)
+  + apply(student, iid, cover_letter)
+  + change_application_status(actor, aid, target, note)
+  + set_employer_approval(admin, id, approved)
+  + student_dashboard() / employer_dashboard() / admin_dashboard()
+}
+class EventBus <<Subject>> {
+  + subscribe(event, observer)
+  + publish(event, **payload)
+}
+interface Observer {
+  + update(event, payload)
+}
+class NotificationObserver
+class AuditLogObserver
+class EmailOutboxObserver {
+  SMTP e-mail with status log
+}
+
+class UserFactory <<Factory>> {
+  + {static} create(role, **kw): User
+}
+abstract class User {
+  + save(): int
+  # _save_profile(db, uid)
+}
+class Student
+class Employer
+class Admin
+
+abstract class ApplicationState <<State>> {
+  + can_transition(target, role): bool
+  + transition(target, role): ApplicationState
+  + actions_for(role): list
+}
+class "8 concrete states\n(Submitted ... Withdrawn)" as Concrete
+
+class UserModel <<Model>>
+class InternshipModel <<Model>>
+class ApplicationModel <<Model>>
+class NotificationModel <<Model>>
+class AuditModel <<Model>>
+class InterviewModel <<Model>> {
+  + {static} for_application(application_id)
+  + {static} get(interview_id)
+  + {static} schedule(application_id, starts, ends, zone, location, notes)
+}
+class "interviews" as IT <<table>>
+class Database <<Singleton>> {
+  + {static} instance(): Database
+  + execute(sql, params)
+  + one(sql, params)
+  + all(sql, params)
+}
+
+Controllers ..> PortalFacade : one call per action
+PortalFacade --> EventBus : publishes events
+EventBus o--> "*" Observer
+Observer <|.. NotificationObserver
+Observer <|.. AuditLogObserver
+Observer <|.. EmailOutboxObserver
+NotificationObserver ..> NotificationModel
+AuditLogObserver ..> AuditModel
+
+PortalFacade ..> UserFactory
+UserFactory ..> User : creates
+User <|-- Student
+User <|-- Employer
+User <|-- Admin
+
+PortalFacade ..> ApplicationState : transition()
+ApplicationState <|-- Concrete
+ApplicationModel ..> ApplicationState : attaches state
+
+PortalFacade ..> UserModel
+PortalFacade ..> InternshipModel
+PortalFacade ..> ApplicationModel
+UserModel ..> Database
+InternshipModel ..> Database
+ApplicationModel ..> Database
+NotificationModel ..> Database
+AuditModel ..> Database
+User ..> Database
+Controllers ..> InterviewModel : schedule / download
+Controllers ..> EventBus : interview_scheduled
+InterviewModel ..> Database
+InterviewModel ..> IT : reads / writes
+@enduml

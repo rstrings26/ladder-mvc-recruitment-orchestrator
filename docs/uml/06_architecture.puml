@@ -1,0 +1,47 @@
+@startuml
+!include 00_style.iuml
+title Architecture Diagram: MVC on Flask (layers and communication)
+skinparam componentStyle rectangle
+
+actor "Student / Employer / Admin" as U
+rectangle "Browser" as BR
+
+package "VIEW  (ladder/views)" #FFFBE0 {
+  component "Jinja2 templates\nhome, detail, dashboards, forms" as T
+  component "Static assets\nCSS + JS" as ST
+}
+
+package "CONTROLLER  (ladder/controllers)" #E6EAFF {
+  component "Flask blueprints:\nauth, public, student,\nemployer, admin" as C
+  component "helpers:\nlogin_required, role_required,\nCSRF check" as H
+}
+
+package "SERVICES  (ladder/services)" #EEF7F2 {
+  component "PortalFacade\n(business rules)" as F
+  component "EventBus +\nObservers" as EB
+}
+
+package "MODEL  (ladder/models)" #F2E9FF {
+  component "Domain objects:\nUser factory, Application states" as D
+  component "Data access:\nUserModel, InternshipModel,\nApplicationModel ..." as M
+  component "Database\n(Singleton)" as DBS
+}
+
+cloud "SMTP server" as SMTP
+database "SQLite file\nladder.db + uploads/" as DB
+
+U --> BR
+BR --> C : 1. HTTP request (GET/POST)
+C --> H : 2. authenticate,\nauthorise, verify CSRF
+C --> F : 3. call one facade method
+F --> D : 4. apply rules\n(factory, state transitions)
+F --> M : 5. read / write
+M --> DBS : 6. execute SQL
+DBS --> DB
+F ..> EB : 7. publish(event)
+EB ..> M : 8. observers write\nnotifications + audit log
+EB ..> SMTP : send e-mail,\nlog result
+C --> T : 9. render_template(data)
+T --> ST
+C --> BR : 10. HTML response
+@enduml

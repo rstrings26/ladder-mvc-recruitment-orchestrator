@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% from "partials/fields.html" import field %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+{% set f = request.form %}
+<div class="onboard">
+  <p class="small"><a href="{{ url_for('auth.register') }}">Change account type</a></p>
+  <h1>{{ 'Set up your student account.' if role == 'student' else 'Set up your company account.' }}</h1>
+  <form class="panel" method="post" action="{{ url_for('auth.register', role=role) }}" enctype="multipart/form-data" data-wizard data-start="{{ start }}">
+    {{ csrf() }}
+    <div class="wizard__progress" data-progress hidden><p data-progress-text></p><div><i></i></div></div>
+    {% for title in steps %}
+    {% set number = loop.index %}
+    <fieldset class="wizard__step" data-step="{{ number }}">
+      <legend>{{ title }}</legend>
+      <div class="fields">
+        {% if number == 1 %}
+        <div class="field"><label for="name">{{ 'Your name' if role == 'employer' else 'Full name' }}</label><input id="name" type="text" name="name" value="{{ f.get('name', '') }}" autocomplete="name" required></div>
+        <div class="field"><label for="email">Email</label><input id="email" type="email" name="email" value="{{ f.get('email', '') }}" autocomplete="email" required></div>
+        <div class="field field--wide"><label for="password">Password</label><input id="password" type="password" name="password" minlength="6" autocomplete="new-password" required><p class="hint">At least 6 characters.</p></div>
+        {% endif %}
+        {% if role == 'employer' and number == 2 %}
+        <div class="field field--wide"><label for="company">Company name</label><input id="company" type="text" name="company" value="{{ f.get('company', '') }}" required></div>
+        {% endif %}
+        {% for x in fields if x.step == number %}{{ field(x, f.get(x.name, '')) }}{% endfor %}
+        {% if role == 'student' and loop.last %}
+        <div class="field field--wide">
+          <label for="resume">Your resume <span class="optional">optional</span></label>
+          <input id="resume" type="file" name="resume" accept="application/pdf" data-pdf data-preview="resume-frame">
+          <p class="hint">PDF, up to 3 MB. You can also add it later from your profile.</p>
+          <iframe id="resume-frame" class="resume-frame" title="Resume preview" hidden></iframe>
+        </div>
+        {% endif %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    <div class="wizard__nav">
+      <button class="btn" type="button" data-back hidden>Back</button>
+      <button class="btn btn--primary" type="button" data-next hidden>Next step</button>
+      <button class="btn btn--primary" type="submit" data-finish>Create my account</button>
+    </div>
+  </form>
+  <p class="small" style="margin-top:16px">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+</div>
+{% endblock %}

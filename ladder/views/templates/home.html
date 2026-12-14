@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import ticket with context %}
+{% block title %}Find your internship{% endblock %}
+{% block content %}
+{% if celebrate %}
+  {% set kicker = 'Account created!' %}
+  {% set headline = 'Browse your ideal jobs' %}
+  {% set message = 'Nice work, ' ~ me.name.split()[0] ~ '. Your profile is ready, and your next opportunity could be one click away.' %}
+  {% include "partials/celebrate.html" %}
+{% endif %}
+<section class="hero" aria-labelledby="hero-title">
+  <div>
+    <h1 id="hero-title">Find the internship that fits your semester.</h1>
+    <p class="lede">Browse openings from approved employers, apply with one cover letter, and watch each application move along its route.</p>
+    <form class="search" id="filters" method="get" action="{{ url_for('public.home') }}" role="search">
+      <label class="sr-only" for="q">Search by role, skill or company</label>
+      <input id="q" type="search" name="q" value="{{ args.get('q', '') }}" placeholder="Try “Python”, “Flutter” or “Clearview”">
+      <button type="submit">Search</button>
+    </form>
+  </div>
+  <aside class="closing" aria-labelledby="closing-title">
+    <h2 id="closing-title">Closing soon</h2>
+    <p>Deadlines coming up first.</p>
+    {% for c in closing %}
+    <a href="{{ url_for('public.detail', iid=c.id) }}"><span>{{ c.title }}<br><small style="font-weight:500;color:#b9c0e6">{{ c.company }}</small></span><span>{% set d = c.deadline|daysleft %}{{ d }} day{{ '' if d == 1 else 's' }}</span></a>
+    {% else %}
+    <a href="#"><span>No open internships right now</span></a>
+    {% endfor %}
+  </aside>
+</section>
+
+<div class="board">
+  <aside class="filters" aria-label="Filters">
+    <div class="panel">
+      <h2>Filter</h2>
+      <div class="field" style="margin-top:14px">
+        <label for="category">Category</label>
+        <select id="category" name="category" form="filters" data-autosubmit>
+          <option value="">All categories</option>
+          {% for c in categories %}<option value="{{ c }}" {{ 'selected' if args.get('category') == c }}>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="mode">Work mode</label>
+        <select id="mode" name="mode" form="filters" data-autosubmit>
+          <option value="">Any</option>
+          {% for m in modes %}<option value="{{ m }}" {{ 'selected' if args.get('mode') == m }}>{{ m|capitalize }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="location">City</label>
+        <input id="location" type="text" name="location" form="filters" value="{{ args.get('location', '') }}" placeholder="e.g. Lahore">
+      </div>
+      <div class="field">
+        <label for="min_stipend">Minimum stipend (PKR)</label>
+        <input id="min_stipend" type="number" min="0" step="5000" name="min_stipend" form="filters" value="{{ args.get('min_stipend', '') }}" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="sort">Sort by</label>
+        <select id="sort" name="sort" form="filters" data-autosubmit>
+          {% set cur = args.get('sort', 'newest') %}
+          <option value="newest" {{ 'selected' if cur == 'newest' }}>Newest</option>
+          <option value="stipend" {{ 'selected' if cur == 'stipend' }}>Highest stipend</option>
+          <option value="deadline" {{ 'selected' if cur == 'deadline' }}>Deadline soonest</option>
+          {% if me and me.role == 'student' %}<option value="match" {{ 'selected' if cur == 'match' }}>Best skill match</option>{% endif %}
+        </select>
+      </div>
+      <button class="btn btn--primary btn--block" type="submit" form="filters">Apply filters</button>
+      {% if filtered %}<p class="small" style="margin:12px 0 0;text-align:center"><a href="{{ url_for('public.home') }}">Clear all filters</a></p>{% endif %}
+    </div>
+  </aside>
+
+  <section aria-labelledby="results-title">
+    <div class="results-head">
+      <h2 id="results-title">{{ items|length }} open internship{{ '' if items|length == 1 else 's' }}</h2>
+      {% if me and me.role == 'student' and not me.skills %}<span class="small muted"><a href="{{ url_for('student.profile') }}">Add your skills</a> to see match scores.</span>{% endif %}
+    </div>
+    {% if items %}
+    <div class="tickets">
+      {% for i in items %}{{ ticket(i, saved if (me and me.role == 'student') else none) }}{% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">
+      <h3>No internships match those filters</h3>
+      <p>Try a broader search, remove the stipend minimum, or clear the filters to see everything that is open.</p>
+      <a class="btn btn--hi" href="{{ url_for('public.home') }}">Show all internships</a>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

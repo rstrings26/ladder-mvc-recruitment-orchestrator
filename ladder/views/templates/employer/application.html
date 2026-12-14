@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, chip, route with context %}
+{% block title %}{{ a.student_name }} for {{ a.title }}{% endblock %}
+{% block content %}
+{% set req = (a.required_skills|skills)|map('lower')|list %}
+<p class="small"><a href="{{ url_for('employer.applicants', iid=a.internship_id) }}">Back to applicants for {{ a.title }}</a></p>
+<div class="page-head">
+  <div><h1 style="font-size:2.4rem">{{ a.student_name }}</h1><p>{{ a.degree or 'Degree not set' }}{% if a.semester %}, semester {{ a.semester }}{% endif %}{% if a.university %} at {{ a.university }}{% endif %}</p></div>
+  {{ chip(a.state) }}
+</div>
+
+<div class="two-col">
+  <div>
+    <div class="panel">
+      <h2>Cover letter</h2>
+      <p style="white-space:pre-line;max-width:65ch;margin:0">{{ a.cover_letter }}</p>
+    </div>
+    <div class="panel">
+      <h2>Profile</h2>
+      <dl class="facts-grid facts-grid--resume" style="margin-top:0">
+        <div><dt>Email</dt><dd style="word-break:break-all">{{ a.student_email }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ a.phone or 'Not given' }}</dd></div>
+        <div><dt>CGPA</dt><dd>{{ '%.2f'|format(a.gpa) if a.gpa is not none else 'Not given' }}</dd></div>
+        {% for label, value in [('City', a.city), ('Date of birth', a.birth_date), ('Graduation year', a.graduation_year),
+                                ('Languages', a.languages), ('Certificates', a.certifications), ('Interested in', a.interests),
+                                ('Preferred mode', a.preferred_mode), ('Available from', a.available_from),
+                                ('Experience', a.experience), ('Projects', a.projects)] if value %}
+        <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+        {% endfor %}
+        {% for label, link in [('LinkedIn', a.linkedin), ('Portfolio', a.portfolio)] if link %}
+        <div><dt>{{ label }}</dt><dd style="word-break:break-all"><a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ link }}</a></dd></div>
+        {% endfor %}
+        <div><dt>Resume</dt><dd>{% if a.resume_file %}
+          <details class="resume-preview-wrap">
+            <summary>Preview PDF</summary>
+            <object class="resume-preview" data="{{ url_for('public.resume', student_id=a.student_id) }}" type="application/pdf" aria-label="{{ a.student_name }} resume PDF preview">
+              <p>Your browser cannot display this PDF inline. <a href="{{ url_for('public.resume', student_id=a.student_id) }}" target="_blank" rel="noopener">Open the resume</a>.</p>
+            </object>
+          </details>
+          <a href="{{ url_for('public.resume', student_id=a.student_id) }}" target="_blank" rel="noopener">Open PDF in new tab</a>
+        {% else %}Not uploaded{% endif %}</dd></div>
+      </dl>
+      <p style="margin-bottom:6px;font-weight:600">Skills <span class="muted" style="font-weight:500">(highlighted ones match the listing)</span></p>
+      <p>{% for s in a.student_skills|skills %}<span class="tag {{ 'tag--match' if s|lower in req }}">{{ s }}</span>{% else %}<span class="muted">None listed</span>{% endfor %}</p>
+      {% if a.bio %}<p style="margin:0">{{ a.bio }}</p>{% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>Progress</h2>
+      {{ route(a) }}
+      <div style="margin-top:22px">
+      {% set actions = a.state.actions_for('employer') %}
+      {% if actions %}
+        <form method="post" id="act-form">
+          {{ csrf() }}
+          <div class="field"><label for="note">Note for the student (optional)</label><textarea id="note" name="note" maxlength="500" style="min-height:80px" placeholder="e.g. Interview on Monday 10am at our office."></textarea></div>
+          <div class="row">
+            {% for target, label in actions %}
+            <button class="btn btn--small {{ 'btn--primary' if loop.first else ('btn--danger' if target == 'rejected' else '') }}" type="submit"
+                    formaction="{{ url_for('employer.act', aid=a.id, target=target) }}"
+                    {% if target == 'rejected' %}data-confirm="{{ label }} this applicant? This cannot be undone."{% endif %}>{{ label }}</button>
+            {% endfor %}
+          </div>
+        </form>
+      {% elif a.status == 'offered' %}
+        <p class="muted" style="margin:0">Offer sent. Waiting for the student to respond.</p>
+      {% else %}
+        <p class="muted" style="margin:0">This application is final ({{ a.state.label|lower }}). No further actions.</p>
+      {% endif %}
+      </div>
+    </div>
+    {% if a.status in ['shortlisted', 'interview'] %}
+    <div class="panel">
+      <h2>{{ 'Update interview' if interview else 'Schedule interview' }}</h2>
+      {% if interview %}
+      <p class="hint">An interview is scheduled. Save changes to update the invitation.</p>
+      <p><a class="btn btn--small" href="{{ url_for('public.interview_calendar', interview_id=interview.id) }}">Add to calendar</a></p>
+      {% else %}
+      <p class="muted">Choose a time and the student will receive a notification with a calendar file.</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('employer.schedule_interview', aid=a.id) }}">
+        {{ csrf() }}
+        <div class="field"><label for="interview-start">Start</label><input id="interview-start" type="datetime-local" name="starts_at" value="{{ interview.starts_local if interview else '' }}" required></div>
+        <div class="field"><label for="interview-end">End</label><input id="interview-end" type="datetime-local" name="ends_at" value="{{ interview.ends_local if interview else '' }}" required></div>
+        <div class="field"><label for="interview-timezone">Time zone</label>
+          <select id="interview-timezone" name="timezone" required>
+            {% for zone, label in timezones.items() %}<option value="{{ zone }}" {% if interview and interview.timezone == zone or not interview and zone == 'Asia/Karachi' %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field"><label for="interview-location">Location or meeting link</label><input id="interview-location" type="text" name="location" maxlength="300" value="{{ interview.location if interview else '' }}" placeholder="Office address or video call link"></div>
+        <div class="field"><label for="interview-notes">Notes for the student</label><textarea id="interview-notes" name="notes" maxlength="500" style="min-height:80px" placeholder="Anything the student should prepare">{{ interview.notes if interview else '' }}</textarea></div>
+        <button class="btn btn--primary" type="submit">{{ 'Save interview changes' if interview else 'Schedule interview' }}</button>
+      </form>
+    </div>
+    {% endif %}
+    <div class="panel">
+      <h2>History</h2>
+      <ul class="timeline">
+        {% for h in a.history|reverse %}
+        <li><strong>{{ STATES[h.to_status].label }}</strong> <span class="muted">by {{ h.actor_role }}</span><time>{{ h.created_at|fdate }}, {{ h.created_at|ago }}</time>{% if h.note %}<q>{{ h.note }}</q>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1 style="font-size:2.4rem">Audit log</h1><p>Every event published on the system's event bus, recorded by the audit observer. Newest first.</p></div></div>
+<div class="table-wrap"><table>
+  <thead><tr><th>When</th><th>Who</th><th>Event</th><th>Details</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td class="muted" style="white-space:nowrap">{{ r.created_at|ago }}</td><td>{{ r.actor_name or 'System' }}</td><td class="title">{{ r.event }}</td><td class="muted small">{{ r.detail }}</td></tr>
+  {% else %}
+    <tr><td colspan="4" class="muted">Nothing recorded yet.</td></tr>
+  {% endfor %}
+  </tbody></table></div>
+{% endblock %}

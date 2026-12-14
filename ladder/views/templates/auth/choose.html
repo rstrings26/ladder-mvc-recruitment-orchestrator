@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="choose">
+  <h1>Who are you?</h1>
+  <p class="muted">Pick one and we will set you up step by step.</p>
+  <div class="choose__cards">
+    <a class="choose__card" href="{{ url_for('auth.register', role='student') }}">
+      <span aria-hidden="true">&#127891;</span><strong>I'm a student</strong><em>Find internships and track your applications.</em>
+    </a>
+    <a class="choose__card" href="{{ url_for('auth.register', role='employer') }}">
+      <span aria-hidden="true">&#127970;</span><strong>I'm an employer</strong><em>Post internships and review applicants.</em>
+    </a>
+  </div>
+  <p class="small">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+</div>
+{% endblock %}

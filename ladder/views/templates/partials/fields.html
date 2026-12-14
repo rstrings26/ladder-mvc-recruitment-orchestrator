@@ -1,0 +1,18 @@
+{# Draws one profile field from the list in models/profile_fields.py #}
+{% macro field(x, value) %}
+{% set v = '' if value is none else value %}
+<div class="field{{ ' field--wide' if x.wide }}">
+  <label for="{{ x.name }}">{{ x.label }}{% if not x.required %} <span class="optional">optional</span>{% endif %}</label>
+  {% if x.kind == 'textarea' %}
+  <textarea id="{{ x.name }}" name="{{ x.name }}" maxlength="1200" style="min-height:90px" placeholder="{{ x.placeholder }}"{% if x.required %} required{% endif %}>{{ v }}</textarea>
+  {% elif x.kind == 'select' %}
+  <select id="{{ x.name }}" name="{{ x.name }}">
+    <option value="">Choose</option>
+    {% for o in x.options %}<option value="{{ o }}" {{ 'selected' if v == o }}>{{ o|capitalize }}</option>{% endfor %}
+  </select>
+  {% else %}
+  <input id="{{ x.name }}" type="{{ 'text' if x.kind == 'url' else x.kind }}" name="{{ x.name }}" value="{{ v }}" placeholder="{{ x.placeholder }}"{% if x.kind == 'number' %} min="{{ x.min }}" max="{{ x.max }}" step="{{ x.inc or 1 }}"{% endif %}{% if x.required %} required{% endif %}>
+  {% endif %}
+  {% if x.hint %}<p class="hint">{{ x.hint }}</p>{% endif %}
+</div>
+{% endmacro %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% from "partials/fields.html" import field %}
+{% block title %}Your profile{% endblock %}
+{% block content %}
+{% set f = request.form if request.method == 'POST' else me %}
+<div class="page-head"><div><h1 style="font-size:2.4rem">Your profile</h1><p>Employers see this when you apply. Skills drive your match score on every listing.</p></div></div>
+<div class="split">
+  <form class="panel" id="profile-form" method="post" enctype="multipart/form-data">
+    {{ csrf() }}
+    <div class="fields">
+      <div class="field field--wide"><label for="name">Full name</label><input id="name" type="text" name="name" value="{{ f.get('name', '') }}" required></div>
+      {% for x in fields %}{{ field(x, f.get(x.name)) }}{% endfor %}
+    </div>
+    <button class="btn btn--primary btn--block" type="submit">Save profile</button>
+  </form>
+  <section class="panel split__preview" aria-labelledby="resume-title">
+    <h2 id="resume-title">Resume preview</h2>
+    <div class="field">
+      <label for="resume">{{ 'Replace your resume' if me.resume_file else 'Add your resume' }} (PDF, up to 3 MB)</label>
+      <input id="resume" type="file" name="resume" accept="application/pdf" form="profile-form" data-pdf data-preview="resume-frame">
+      <p class="hint">Press "Save profile" to keep a new file.</p>
+    </div>
+    <iframe id="resume-frame" class="resume-frame" title="Resume preview" {% if me.resume_file %}src="{{ url_for('public.resume', student_id=me.id) }}"{% else %}hidden{% endif %}></iframe>
+    {% if me.resume_file %}
+    <p class="hint"><a href="{{ url_for('public.resume', student_id=me.id) }}" target="_blank" rel="noopener">Open resume in a new tab</a></p>
+    {% else %}
+    <div class="resume-empty" data-empty="resume-frame">No resume yet. Choose a PDF to see it here.</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

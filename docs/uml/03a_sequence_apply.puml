@@ -1,0 +1,31 @@
+@startuml
+!include 00_style.iuml
+title Sequence Diagram 1: Student applies for an internship
+autonumber
+actor Student
+participant "StudentController" as SC
+participant "PortalFacade" as F
+participant "ApplicationModel" as AM
+participant "EventBus" as B
+participant "NotificationObserver" as NO
+participant "EmailOutboxObserver" as MO
+participant "AuditLogObserver" as AO
+
+Student -> SC : POST /student/apply/{iid}\n(cover letter + CSRF token)
+SC -> F : apply(student, iid, letter)
+F -> F : check listing open,\ndeadline, duplicate, profile
+alt rule broken
+  F --> SC : raise PortalError
+  SC --> Student : flash error, stay on page
+else all rules pass
+  F -> AM : create(iid, student_id, letter)
+  AM --> F : application id (status Submitted)
+  F -> B : publish("application_submitted")
+  B -> NO : update() notify employer + student
+  B -> MO : update() e-mail employer + student
+  MO -> MO : log SENT / NOT SENT / FAILED
+  B -> AO : update() write audit entry
+  F --> SC : application id
+  SC --> Student : redirect to dashboard\n"Application sent"
+end
+@enduml

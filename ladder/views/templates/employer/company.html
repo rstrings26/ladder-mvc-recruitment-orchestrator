@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% from "partials/fields.html" import field %}
+{% block title %}Company profile{% endblock %}
+{% block content %}
+{% set f = request.form if request.method == 'POST' else me %}
+<div class="page-head"><div><h1 style="font-size:2.4rem">Company profile</h1><p>Students see this on your listings.</p></div>
+  <span class="chip {{ 'chip--good' if me.approved else 'chip--highlight' }}">{{ 'Approved' if me.approved else 'Awaiting approval' }}</span></div>
+<form class="panel" method="post" style="max-width:760px">
+  {{ csrf() }}
+  <div class="fields">
+    <div class="field"><label for="company">Company name</label><input id="company" type="text" name="company" value="{{ f.get('company', '') }}" required></div>
+    <div class="field"><label for="name">Contact person</label><input id="name" type="text" name="name" value="{{ f.get('name', '') }}" required></div>
+    {% for x in fields %}{{ field(x, f.get(x.name)) }}{% endfor %}
+  </div>
+  <button class="btn btn--primary" type="submit">Save company profile</button>
+</form>
+{% endblock %}

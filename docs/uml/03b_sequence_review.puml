@@ -1,0 +1,35 @@
+@startuml
+!include 00_style.iuml
+title Sequence Diagram 2: Employer shortlists an application (State + Observer)
+autonumber
+actor Employer
+participant "EmployerController" as EC
+participant "PortalFacade" as F
+participant "ApplicationModel" as AM
+participant "ApplicationState\n(UnderReview)" as ST
+participant "EventBus" as B
+participant "NotificationObserver" as NO
+participant "EmailOutboxObserver" as MO
+participant "AuditLogObserver" as AO
+
+Employer -> EC : POST /employer/applications/{aid}/shortlisted
+EC -> F : change_application_status(employer, aid, "shortlisted")
+F -> AM : get(aid)
+AM --> F : application + current state object
+F -> ST : transition("shortlisted", role="employer")
+alt transition allowed
+  ST --> F : Shortlisted state
+  F -> AM : set_status(aid, old, new, role, note)
+  F -> B : publish("application_status_changed")
+  B -> NO : update() notify student
+  B -> MO : update() e-mail student
+  MO -> MO : log SENT / NOT SENT / FAILED
+  B -> AO : update() write audit entry
+  F --> EC : new state
+  EC --> Employer : "Application moved to Shortlisted"
+else IllegalTransition
+  ST --> F : raise IllegalTransition
+  F --> EC : raise PortalError(message)
+  EC --> Employer : error shown, status unchanged
+end
+@enduml

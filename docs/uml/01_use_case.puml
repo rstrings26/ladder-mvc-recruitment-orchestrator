@@ -1,0 +1,78 @@
+@startuml
+!include 00_style.iuml
+title Use Case Diagram: Ladder Student Career & Internship Portal
+left to right direction
+
+actor "Visitor" as V
+actor "Student" as S
+actor "Employer" as E
+actor "Admin" as A
+
+rectangle "Ladder Portal" {
+  usecase "Browse & search internships" as UC1
+  usecase "View internship details" as UC2
+  usecase "Register / sign in" as UC3
+  usecase "See skill match score" as UC11
+
+  usecase "Manage profile & resume" as UC5
+  usecase "Apply with cover letter" as UC6
+  usecase "Track application progress" as UC7
+  usecase "Withdraw application" as UC8
+  usecase "Accept / decline offer" as UC9
+  usecase "Save internship" as UC10
+
+  usecase "Download calendar invite" as UC24
+
+  usecase "Receive notifications" as UC23
+
+  usecase "Manage company profile" as UC12
+  usecase "Post / edit internship" as UC13
+  usecase "Close, reopen, delete internship" as UC14
+  usecase "Review applicants" as UC15
+  usecase "Shortlist, interview,\noffer or reject" as UC16
+  usecase "Download applicant resume" as UC17
+  usecase "Schedule interview" as UC25
+
+  usecase "Approve / withdraw employer" as UC18
+  usecase "Remove / restore internship" as UC19
+  usecase "Activate / deactivate user" as UC20
+  usecase "View statistics" as UC21
+  usecase "View audit log" as UC22
+}
+
+V --> UC1
+V --> UC2
+V --> UC3
+S --> UC5
+S --> UC6
+S --> UC7
+S --> UC8
+S --> UC9
+S --> UC10
+S --> UC23
+S --> UC24
+UC12 <-- E
+UC13 <-- E
+UC14 <-- E
+UC15 <-- E
+UC23 <-- E
+UC25 <-- E
+UC18 <-- A
+UC19 <-- A
+UC20 <-- A
+UC21 <-- A
+UC22 <-- A
+UC23 <-- A
+
+UC25 ..> UC15 : <<extend>>
+UC11 ..> UC1 : <<extend>>
+UC6 ..> UC5 : <<include>>
+UC16 ..> UC15 : <<extend>>
+UC17 ..> UC15 : <<extend>>
+UC13 ..> UC18 : <<requires>>
+
+note bottom of V
+  Signed-in students and employers
+  can also use the public use cases.
+end note
+@enduml

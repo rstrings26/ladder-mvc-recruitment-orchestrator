@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Employers{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 style="font-size:2.4rem">Employers</h1><p>Only approved companies can publish internships.</p></div>
+  <form method="get" role="search" class="row"><label class="sr-only" for="q">Search employers</label><input id="q" type="search" name="q" value="{{ q }}" placeholder="Search company or email" style="width:260px"><button class="btn btn--small" type="submit">Search</button></form>
+</div>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Company</th><th>Contact</th><th>Joined</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for e in rows %}
+    <tr>
+      <td class="title">{{ e.company }}</td>
+      <td>{{ e.name }}<br><span class="muted small">{{ e.email }}</span></td>
+      <td class="muted">{{ e.created_at|fdate }}</td>
+      <td>{% if not e.is_active %}<span class="chip chip--neutral">Deactivated</span>{% elif e.approved %}<span class="chip chip--good">Approved</span>{% else %}<span class="chip chip--highlight">Pending</span>{% endif %}</td>
+      <td class="actions">
+        <form class="inline" method="post" action="{{ url_for('admin.decide', uid=e.id, decision='revoke' if e.approved else 'approve') }}">{{ csrf() }}
+          <button class="btn btn--small {{ 'btn--danger' if e.approved else 'btn--primary' }}" type="submit">{{ 'Withdraw approval' if e.approved else 'Approve' }}</button></form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody></table></div>
+{% else %}<div class="empty"><h3>No employers found</h3><p>Try a different search.</p></div>{% endif %}
+{% endblock %}

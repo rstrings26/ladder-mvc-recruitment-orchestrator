@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Your postings{% endblock %}
+{% block content %}
+{% if celebrate %}
+  {% set kicker = 'Company account created!' %}
+  {% set headline = 'Find your ideal interns' %}
+  {% set message = 'Welcome aboard, ' ~ me.company ~ '. ' ~ ('You can post your first internship now.' if me.approved else 'An admin will approve your company shortly, then you can post your first internship.') %}
+  {% include "partials/celebrate.html" %}
+{% endif %}
+<div class="page-head">
+  <div>
+    <h1 style="font-size:2.6rem">{{ me.company }}</h1>
+    <div class="strip">
+      <div><b>{{ posts|length }}</b>posting{{ '' if posts|length == 1 else 's' }}</div>
+      <div><b>{{ total }}</b>applicant{{ '' if total == 1 else 's' }}</div>
+      <div><b>{{ to_review }}</b>waiting for review</div>
+    </div>
+  </div>
+  {% if me.approved %}<a class="btn btn--primary" href="{{ url_for('employer.new') }}">Post an internship</a>{% endif %}
+</div>
+
+{% if not me.approved %}
+<div class="banner"><strong>Waiting for approval.</strong> An admin reviews every new company before its internships appear. You can finish your <a href="{{ url_for('employer.company') }}">company profile</a> in the meantime.</div>
+{% endif %}
+
+{% if posts %}
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Internship</th><th>Status</th><th>Applicants</th><th>Deadline</th><th></th></tr></thead>
+    <tbody>
+    {% for p in posts %}
+      <tr>
+        <td><a class="title" href="{{ url_for('public.detail', iid=p.id) }}">{{ p.title }}</a><br><span class="muted small">{{ p.location }}, {{ p.mode }}</span></td>
+        <td>{% if p.status == 'open' %}<span class="chip chip--good">Open</span>{% elif p.status == 'closed' %}<span class="chip chip--neutral">Closed</span>{% else %}<span class="chip chip--bad">Removed by admin</span>{% endif %}</td>
+        <td class="num"><a href="{{ url_for('employer.applicants', iid=p.id) }}">{{ p.applicant_count }} applicant{{ '' if p.applicant_count == 1 else 's' }}</a></td>
+        <td>{{ p.deadline|fdate }}</td>
+        <td class="actions">
+          <div class="row" style="justify-content:flex-end;flex-wrap:nowrap">
+            <a class="btn btn--small" href="{{ url_for('employer.edit', iid=p.id) }}">Edit</a>
+            {% if p.status == 'open' %}
+              <form class="inline" method="post" action="{{ url_for('employer.set_status', iid=p.id, status='closed') }}">{{ csrf() }}<button class="btn btn--small" type="submit">Close</button></form>
+            {% elif p.status == 'closed' %}
+              <form class="inline" method="post" action="{{ url_for('employer.set_status', iid=p.id, status='open') }}">{{ csrf() }}<button class="btn btn--small" type="submit">Reopen</button></form>
+            {% endif %}
+            <form class="inline" method="post" action="{{ url_for('employer.delete', iid=p.id) }}" data-confirm="Delete “{{ p.title }}”? This cannot be undone.">{{ csrf() }}<button class="btn btn--small btn--danger" type="submit">Delete</button></form>
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty"><h3>No internships posted yet</h3><p>Post your first role and approved students can start applying straight away.</p>{% if me.approved %}<a class="btn btn--hi" href="{{ url_for('employer.new') }}">Post an internship</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

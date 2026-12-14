@@ -1,0 +1,37 @@
+@startuml
+!include 00_style.iuml
+title Facade: PortalFacade
+skinparam classAttributeIconSize 0
+package Controllers {
+  class AuthController
+  class StudentController
+  class EmployerController
+  class AdminController
+}
+class PortalFacade <<Facade>> {
+  + register(...)
+  + post_internship(...)
+  + apply(...)
+  + change_application_status(...)
+  + set_employer_approval(...)
+}
+package "Subsystems hidden behind the facade" {
+  class UserFactory
+  class InternshipModel
+  class ApplicationModel
+  class ApplicationState
+  class EventBus
+}
+AuthController ..> PortalFacade
+StudentController ..> PortalFacade
+EmployerController ..> PortalFacade
+AdminController ..> PortalFacade
+PortalFacade ..> UserFactory
+PortalFacade ..> InternshipModel
+PortalFacade ..> ApplicationModel
+PortalFacade ..> ApplicationState
+PortalFacade ..> EventBus
+class InterviewModel
+EmployerController ..> InterviewModel : interview only
+EmployerController ..> EventBus : interview_scheduled
+@enduml

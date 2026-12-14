@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, chip, route, ticket with context %}
+{% block title %}My applications{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="font-size:2.6rem">Hi {{ me.name.split()[0] }}, here's where you stand.</h1>
+    <div class="strip">
+      <div><b>{{ apps|length }}</b>applications</div>
+      <div><b>{{ active }}</b>still in play</div>
+      <div><b>{{ offers }}</b>offer{{ '' if offers == 1 else 's' }} waiting</div>
+      <div><b>{{ saved_count }}</b>saved</div>
+    </div>
+  </div>
+  <a class="btn btn--primary" href="{{ url_for('public.home') }}">Browse internships</a>
+</div>
+
+{% if not me.skills or not me.degree %}
+<div class="banner">Your profile is missing skills or a degree. <a href="{{ url_for('student.profile') }}">Complete it</a> so you can apply and see match scores.</div>
+{% endif %}
+
+<section aria-labelledby="apps-title">
+  <h2 id="apps-title" class="sr-only">Applications</h2>
+  {% for a in apps %}
+  <article class="app" id="application-{{ a.id }}">
+    {% if a.status == 'offered' %}<div class="offer-banner">{{ a.company }} made you an offer. Accept it, or decline to free the spot.</div>{% endif %}
+    <div class="app__top">
+      <div>
+        <h3><a href="{{ url_for('public.detail', iid=a.internship_id) }}">{{ a.title }}</a></h3>
+        <p class="muted small" style="margin:4px 0 0">{{ a.company }}, applied {{ a.created_at|ago }}</p>
+      </div>
+      {{ chip(a.state) }}
+    </div>
+    {{ route(a) }}
+    {% if a.interview %}
+    <div class="interview-invite">
+      <h3>Interview scheduled</h3>
+      <p><strong>{{ a.interview.starts_display }}</strong> to {{ a.interview.ends_display }}<br><span class="muted">{{ a.interview.timezone_label }}</span></p>
+      {% if a.interview.location %}<p><strong>Location:</strong> {{ a.interview.location }}</p>{% endif %}
+      {% if a.interview.notes %}<p>{{ a.interview.notes }}</p>{% endif %}
+      <a class="btn btn--small btn--primary" href="{{ url_for('public.interview_calendar', interview_id=a.interview.id) }}">Add to calendar</a>
+    </div>
+    {% endif %}
+    <div class="app__foot">
+      <span class="small muted">{% if a.employer_note %}Note from employer: “{{ a.employer_note }}”{% else %}Last update {{ a.updated_at|ago }}{% endif %}</span>
+      <div class="row">
+        {% for target, label in a.state.actions_for('student') %}
+        <form class="inline" method="post" action="{{ url_for('student.act', aid=a.id, target=target) }}"
+              {% if target == 'withdrawn' %}data-confirm="{{ label }}? This cannot be undone."{% endif %}>
+          {{ csrf() }}
+          <button class="btn btn--small {{ 'btn--hi' if target == 'accepted' else ('btn--danger' if target == 'withdrawn' else '') }}" type="submit">{{ label }}</button>
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+  </article>
+  {% else %}
+  <div class="empty">
+    <h3>You haven't applied anywhere yet</h3>
+    <p>Pick a listing, write a short cover letter and your first application will appear here with its progress.</p>
+    <a class="btn btn--hi" href="{{ url_for('public.home') }}">Find an internship</a>
+  </div>
+  {% endfor %}
+</section>
+
+{% if matches %}
+<section class="section" aria-labelledby="match-title">
+  <h2 id="match-title">Matches for your skills</h2>
+  <div class="tickets">{% for i in matches %}{{ ticket(i) }}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}
