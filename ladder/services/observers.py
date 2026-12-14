@@ -1,7 +1,10 @@
 """Concrete observers (see events.py for the pattern description)."""
+import json
 import os
 import smtplib
 import ssl
+import urllib.error
+import urllib.request
 from datetime import datetime
 from email.message import EmailMessage
 
@@ -75,7 +78,12 @@ class AuditLogObserver(Observer):
 
 
 class EmailOutboxObserver(Observer):
-    """Deliver event mail over SMTP; log delivery status when SMTP is unavailable."""
+    """Deliver event mail through Brevo's web API or SMTP; log the delivery status either way.
+
+    Brevo goes over HTTPS, so it also works on hosts that block SMTP (Railway below the Pro plan).
+    """
+
+    BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 
     def __init__(self, path, enabled=True):
         self.path = path
@@ -83,11 +91,13 @@ class EmailOutboxObserver(Observer):
         self.port = int(os.environ.get("LADDER_SMTP_PORT", "587"))
         self.username = os.environ.get("LADDER_SMTP_USERNAME", "").strip()
         self.password = os.environ.get("LADDER_SMTP_PASSWORD", "")
-        self.sender = os.environ.get("LADDER_SMTP_FROM", self.username).strip()
+        self.api_key = os.environ.get("LADDER_BREVO_API_KEY", "").strip()
+        self.sender = (os.environ.get("LADDER_MAIL_FROM")
+                       or os.environ.get("LADDER_SMTP_FROM", self.username)).strip()
         self.use_tls = os.environ.get("LADDER_SMTP_USE_TLS", "true").lower() in ("1", "true", "yes", "on")
         self.use_ssl = os.environ.get("LADDER_SMTP_USE_SSL", "false").lower() in ("1", "true", "yes", "on")
         self.timeout = 12
-        self.enabled = bool(enabled and self.host and self.sender)
+        self.enabled = bool(enabled and self.sender and (self.api_key or self.host))
 
     def update(self, event, p):
         try:
@@ -99,6 +109,10 @@ class EmailOutboxObserver(Observer):
             try:
                 if not self.enabled:
                     self._log("NOT SENT (SMTP not configured)", event, recipient, subject)
+                    continue
+                if self.api_key and recipient.endswith(".test"):
+                    # The sample accounts have made-up addresses; bounces would hurt the sender.
+                    self._log("NOT SENT (demo address)", event, recipient, subject)
                     continue
                 self._send(recipient, subject, body)
                 self._log("SENT", event, recipient, subject)
@@ -157,6 +171,9 @@ class EmailOutboxObserver(Observer):
     def _send(self, recipient, subject, body):
         if not recipient:
             raise ValueError("No recipient email address was found")
+        if self.api_key:
+            self._send_brevo(recipient, subject, body)
+            return
         message = EmailMessage()
         message["From"] = self.sender
         message["To"] = recipient
@@ -178,7 +195,23 @@ class EmailOutboxObserver(Observer):
                     server.login(self.username, self.password)
                 server.send_message(message)
 
+    def _send_brevo(self, recipient, subject, body):
+        payload = {"sender": {"name": "Ladder", "email": self.sender}, "to": [{"email": recipient}],
+                   "subject": subject, "textContent": body}
+        request = urllib.request.Request(
+            self.BREVO_URL, data=json.dumps(payload).encode("utf-8"), method="POST",
+            headers={"api-key": self.api_key, "Content-Type": "application/json", "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout):
+                pass
+        except urllib.error.HTTPError as exc:
+            # Brevo explains the reason (bad key, unverified sender...) in the response body.
+            reason = exc.read().decode("utf-8", "replace")[:200]
+            raise OSError(f"Brevo refused the e-mail: {exc.code} {reason}") from exc
+
     def _log(self, status, event, recipient, subject):
+        if self.enabled and "demo address" not in status:  # shows up in the hosting provider's log viewer
+            print(f"E-mail {status}: {event} to={recipient or '(missing)'}", flush=True)
         try:
             with open(self.path, "a", encoding="utf-8") as fh:
                 fh.write(f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {status}: {event} to={recipient or '(missing)'} "

@@ -1,5 +1,6 @@
 """End-to-end and pattern tests.   Run:  python -m unittest discover -s tests -v"""
 import io
+import json
 import os
 import sys
 import tempfile
@@ -18,6 +19,8 @@ from ladder.models.user import Admin, Employer, Student, UserFactory  # noqa: E4
 from ladder.seed import DEMO_PASSWORD, seed                      # noqa: E402
 from ladder.services.events import EventBus, Observer            # noqa: E402
 from ladder.services.observers import EmailOutboxObserver         # noqa: E402
+
+os.environ.pop("LADDER_BREVO_API_KEY", None)  # tests must never send real mail
 
 FUTURE = (date.today() + timedelta(days=20)).isoformat()
 LETTER = "I enjoy building real software and would love to learn from your team this semester."
@@ -161,6 +164,24 @@ class EmailObserverTests(Base):
             observer._send("student@example.test", "Subject", "Body")
         smtp_ssl.assert_called_once()
         server.send_message.assert_called_once()
+
+    def test_brevo_sends_over_https_and_skips_demo_addresses(self):
+        log_path = os.path.join(self.tmp.name, "outbox.log")
+        settings = {"LADDER_BREVO_API_KEY": "test-key", "LADDER_MAIL_FROM": "sender@example.com"}
+        with patch.dict(os.environ, settings):
+            observer = EmailOutboxObserver(log_path)
+        with patch("ladder.services.observers.urllib.request.urlopen") as urlopen:
+            observer.update("user_active_changed", {"user_id": self.uid("ali@student.test"), "active": True})
+            urlopen.assert_not_called()
+            observer._send("real.person@example.com", "Hello", "Body")
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.brevo.com/v3/smtp/email")
+        self.assertEqual(request.get_header("Api-key"), "test-key")
+        payload = json.loads(request.data)
+        self.assertEqual(payload["sender"]["email"], "sender@example.com")
+        self.assertEqual(payload["to"], [{"email": "real.person@example.com"}])
+        with open(log_path, encoding="utf-8") as log:
+            self.assertIn("NOT SENT (demo address)", log.read())
 
     def test_unconfigured_smtp_records_not_sent(self):
         log_path = os.path.join(self.tmp.name, "outbox.log")

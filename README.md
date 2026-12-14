@@ -12,7 +12,18 @@ Delete `instance/ladder.db` to reset the demo data.
 
 ## E-mail notifications
 
-The portal sends e-mail for applications, application status changes, employer approval, listing changes, account activation changes, and interview scheduling. Configure an SMTP server in the same terminal before starting Flask:
+The portal sends e-mail for applications, application status changes, employer approval, listing changes, account activation changes, and interview scheduling. There are two ways to turn it on.
+
+**Brevo (works on Railway, including free and Hobby plans).** Create a free account at brevo.com, verify the address you will send from, create an API key, then set:
+
+```powershell
+$env:LADDER_BREVO_API_KEY = "your-brevo-api-key"
+$env:LADDER_MAIL_FROM = "you@example.com"
+```
+
+On Railway add the same two names under **Variables**. Delivery results appear in the deploy logs. Sample accounts (addresses ending `.test`) are never emailed, so sign up with a real address to receive mail.
+
+**SMTP.** Configure an SMTP server in the same terminal before starting Flask:
 
 ```powershell
 $env:LADDER_SMTP_HOST = "smtp.example.com"
@@ -58,4 +69,4 @@ Then, in the Railway dashboard, open the service and:
 2. **Volume**: attach one to the service with mount path `/data`. The database, resumes and outbox log are stored there and survive redeploys.
 3. **Networking**: click *Generate Domain* to get the public link.
 
-Keep one replica and one worker (SQLite). Railway blocks SMTP below the Pro plan, so leave the `LADDER_SMTP_*` variables unset there; in-app notifications still work. The demo student and employer accounts keep the public password `ladder123`.
+Keep one replica and one worker (SQLite). Railway blocks SMTP below the Pro plan, so use the Brevo variables there instead of `LADDER_SMTP_*`. The demo student and employer accounts keep the public password `ladder123`.
